@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>What am I? - 45개월 영어 퀴즈</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Nunito:wght@600;700;800;900&display=swap');
+
+    body {
+      font-family: 'Nunito', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4EFE6;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    .card-paper {
+      background: #FFFDF9;
+      box-shadow: 0 10px 28px -6px rgba(60, 45, 30, 0.14), 0 2px 6px -1px rgba(60, 45, 30, 0.06);
+      border: 1px solid #EAE2D6;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .speaking-pulse {
+      animation: pulseRing 1.4s infinite;
+    }
+
+    .clue-line {
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    .clue-active {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border-radius: 8px;
+      transform: scale(1.02);
+    }
+  </style>
+</head>
+<body class="min-h-dvh flex flex-col items-center justify-between text-stone-800">
+
+  <!-- Mobile App Container -->
+  <div class="w-full max-w-md min-h-dvh flex flex-col px-3.5 pt-3 pb-4">
+
+    <!-- Top Header & Mode Selector -->
+    <header class="shrink-0 mb-2.5">
+      <div class="flex items-center justify-between mb-2.5 px-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-500 text-white font-black text-lg shadow-sm">?</span>
+          <div>
+            <h1 class="text-base font-extrabold text-stone-800 leading-tight tracking-tight">What am I? Quiz</h1>
+            <p class="text-[11px] font-semibold text-stone-500">45개월 아이를 위한 영어 수수께끼</p>
+          </div>
+        </div>
+        <button id="randomBtn" type="button"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm active:scale-95 transition-transform">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>랜덤 퀴즈</span>
+        </button>
+      </div>
+
+      <!-- Category Pills -->
+      <div id="categoryBar" class="flex flex-wrap items-center justify-center gap-1.5 py-1">
+        <!-- Populated by JS -->
+      </div>
+    </header>
+
+    <!-- Main Quiz Card -->
+    <main class="flex-1 flex flex-col justify-center my-1">
+      <div id="quizCard" class="card-paper rounded-3xl p-5 flex flex-col items-center text-center relative overflow-hidden">
+
+        <!-- Card Top Badge Bar -->
+        <div class="w-full flex items-center justify-between mb-2">
+          <span id="cardCategoryBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-600">
+            Land Animals
+          </span>
+          <span id="cardCounter" class="text-xs font-bold text-stone-400">
+            1 / 20
+          </span>
+        </div>
+
+        <!-- Silhouette / Revealed Answer Area (Tap to reveal) -->
+        <button id="silhouetteTapArea" type="button" aria-label="정답 보기"
+          class="group relative w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center my-1 rounded-2xl focus:outline-none active:scale-95 transition-transform">
+          <!-- Silhouette View -->
+          <div id="silhouetteContainer" class="relative w-full h-full flex items-center justify-center">
+            <div id="silhouetteSvgWrap" class="w-32 h-32 text-stone-800 drop-shadow-sm"></div>
+            <span class="absolute inset-0 flex items-center justify-center text-5xl font-black text-white select-none pointer-events-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]" style="transform: translateY(-2px);">?</span>
+          </div>
+
+          <!-- Revealed Answer View -->
+          <div id="answerContainer" class="hidden flex-col items-center justify-center animate-pop">
+            <div id="answerEmoji" class="text-6xl mb-1 leading-none">🐶</div>
+            <div id="answerEn" class="text-xl font-black text-stone-900 leading-tight">Dog</div>
+            <div id="answerKo" class="text-xs font-bold text-stone-500 mt-0.5">강아지</div>
+          </div>
+        </button>
+
+        <p id="tapHintText" class="text-[11px] font-semibold text-stone-400 mb-2">
+          실루엣을 누르면 정답이 나와요!
+        </p>
+
+        <!-- "What am I ?" Heading -->
+        <h2 id="cardTitle" class="text-2xl font-black tracking-tight mb-3 text-orange-700">
+          What am I ?
+        </h2>
+
+        <!-- 5 English Clue Lines -->
+        <div id="cluesContainer" class="w-full space-y-1 text-[14px] sm:text-[15px] font-semibold text-stone-700 leading-snug mb-2">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Closing Question Line -->
+        <div id="closingLine" class="clue-line px-2 py-0.5 text-[14px] sm:text-[15px] font-extrabold text-stone-800">
+          What am I?
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Bottom Action Bar (Voice, Answer, Next) -->
+    <footer class="shrink-0 pt-2.5 space-y-2">
+      <!-- Speech Rate / Status Strip -->
+      <div class="flex items-center justify-between px-1 text-[11px] font-bold text-stone-500">
+        <div class="flex items-center gap-1.5">
+          <span>읽기 속도:</span>
+          <button id="speedSlowBtn" type="button" class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300">천천히</button>
+          <button id="speedNormalBtn" type="button" class="px-2 py-0.5 rounded-md bg-white text-stone-600 border border-stone-200">보통</button>
+        </div>
+        <span id="speechStatus" class="text-stone-400">음성 준비됨</span>
+      </div>
+
+      <!-- Main Touch Buttons -->
+      <div class="grid grid-cols-12 gap-2">
+        <!-- Voice Read Button -->
+        <button id="speakBtn" type="button"
+          class="col-span-5 flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-sm shadow-md transition-all">
+          <svg id="speakIcon" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="speakBtnText">영어로 듣기</span>
+        </button>
+
+        <!-- Reveal Answer Button -->
+        <button id="revealBtn" type="button"
+          class="col-span-3 flex items-center justify-center gap-1 py-3.5 px-2 rounded-2xl bg-white hover:bg-stone-50 active:scale-95 text-stone-700 border border-stone-300 font-extrabold text-sm shadow-sm transition-all">
+          <span id="revealBtnText">정답</span>
+        </button>
+
+        <!-- Next Question Button -->
+        <button id="nextBtn" type="button"
+          class="col-span-4 flex items-center justify-center gap-1.5 py-3.5 px-3 rounded-2xl bg-stone-800 hover:bg-stone-900 active:scale-95 text-white font-extrabold text-sm shadow-md transition-all">
+          <span>다음 문제</span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./silhouettes.js"></script>
+  <script src="./quizzes.js"></script>
+  <script>
+    // App State
+    const state = {
+      mode: 'category', // 'category' | 'random'
+      selectedCategory: 'land',
+      categoryIndex: 0,
+      currentQuiz: QUIZZES[0],
+      revealed: false,
+      isSpeaking: false,
+      speechRate: 0.85,
+      speakSessionId: 0
+    };
+
+    // DOM Elements
+    const categoryBar = document.getElementById('categoryBar');
+    const randomBtn = document.getElementById('randomBtn');
+    const cardCategoryBadge = document.getElementById('cardCategoryBadge');
+    const cardCounter = document.getElementById('cardCounter');
+    const silhouetteTapArea = document.getElementById('silhouetteTapArea');
+    const silhouetteContainer = document.getElementById('silhouetteContainer');
+    const silhouetteSvgWrap = document.getElementById('silhouetteSvgWrap');
+    const answerContainer = document.getElementById('answerContainer');
+    const answerEmoji = document.getElementById('answerEmoji');
+    const answerEn = document.getElementById('answerEn');
+    const answerKo = document.getElementById('answerKo');
+    const tapHintText = document.getElementById('tapHintText');
+    const cardTitle = document.getElementById('cardTitle');
+    const cluesContainer = document.getElementById('cluesContainer');
+    const closingLine = document.getElementById('closingLine');
+    const speakBtn = document.getElementById('speakBtn');
+    const speakBtnText = document.getElementById('speakBtnText');
+    const revealBtn = document.getElementById('revealBtn');
+    const revealBtnText = document.getElementById('revealBtnText');
+    const nextBtn = document.getElementById('nextBtn');
+    const speedSlowBtn = document.getElementById('speedSlowBtn');
+    const speedNormalBtn = document.getElementById('speedNormalBtn');
+    const speechStatus = document.getElementById('speechStatus');
+
+    function getCategoryMeta(catId) {
+      return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+    }
+
+    function getCategoryQuizzes(catId) {
+      return QUIZZES.filter(q => q.category === catId);
+    }
+
+    function stopSpeech() {
+      state.speakSessionId += 1;
+      state.isSpeaking = false;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      speakBtn.classList.remove('speaking-pulse', 'bg-rose-500', 'hover:bg-rose-600');
+      speakBtn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+      speakBtnText.textContent = '영어로 듣기';
+      speechStatus.textContent = '음성 준비됨';
+      document.querySelectorAll('.clue-line').forEach(el => el.classList.remove('clue-active'));
+    }
+
+    function speakTextSequence(lines, onLineStart, onDone) {
+      if (!('speechSynthesis' in window)) {
+        speechStatus.textContent = '이 브라우저는 음성을 지원하지 않아요';
+        return;
+      }
+
+      stopSpeech();
+      const sessionId = state.speakSessionId;
+      state.isSpeaking = true;
+      speakBtn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+      speakBtn.classList.add('speaking-pulse', 'bg-rose-500', 'hover:bg-rose-600');
+      speakBtnText.textContent = '멈추기';
+      speechStatus.textContent = '영어로 읽는 중...';
+
+      let idx = 0;
+
+      function speakNext() {
+        if (sessionId !== state.speakSessionId) return;
+        if (idx >= lines.length) {
+          stopSpeech();
+          if (onDone) onDone();
+          return;
+        }
+
+        if (onLineStart) onLineStart(idx);
+        const utter = new SpeechSynthesisUtterance(lines[idx]);
+        utter.lang = 'en-US';
+        utter.rate = state.speechRate;
+        utter.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices();
+        const enVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Samantha') || v.name.includes('Google') || v.name.includes('Natural')))
+          || voices.find(v => v.lang.startsWith('en'));
+        if (enVoice) utter.voice = enVoice;
+
+        utter.onend = () => {
+          if (sessionId !== state.speakSessionId) return;
+          idx += 1;
+          setTimeout(speakNext, 260);
+        };
+
+        utter.onerror = () => {
+          if (sessionId !== state.speakSessionId) return;
+          stopSpeech();
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      speakNext();
+    }
+
+    function speakSingleLine(text) {
+      if (!('speechSynthesis' in window)) return;
+      stopSpeech();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = state.speechRate;
+      utter.pitch = 1.08;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function renderCategories() {
+      categoryBar.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const isActive = state.mode === 'category' && state.selectedCategory === cat.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = cat.label;
+        btn.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold transition-all active:scale-95 ${
+          isActive
+            ? 'bg-stone-800 text-white shadow-sm'
+            : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-50'
+        }`;
+        btn.addEventListener('click', () => {
+          selectCategory(cat.id);
+        });
+        categoryBar.appendChild(btn);
+      });
+
+      if (state.mode === 'random') {
+        randomBtn.classList.add('ring-2', 'ring-offset-2', 'ring-amber-400');
+      } else {
+        randomBtn.classList.remove('ring-2', 'ring-offset-2', 'ring-amber-400');
+      }
+    }
+
+    function renderQuizCard() {
+      const quiz = state.currentQuiz;
+      const catMeta = getCategoryMeta(quiz.category);
+      const list = getCategoryQuizzes(quiz.category);
+
+      cardCategoryBadge.textContent = catMeta.enLabel;
+      cardCategoryBadge.className = `text-[11px] font-bold px-2.5 py-1 rounded-full ${catMeta.badgeBg}`;
+
+      if (state.mode === 'random') {
+        cardCounter.textContent = '🎲 Random';
+      } else {
+        cardCounter.textContent = `${state.categoryIndex + 1} / ${list.length}`;
+      }
+
+      cardTitle.className = `text-2xl font-black tracking-tight mb-3 ${catMeta.titleColor}`;
+
+      silhouetteSvgWrap.innerHTML = SILHOUETTES[quiz.id] || '';
+      answerEmoji.textContent = quiz.emoji;
+      answerEn.textContent = quiz.answerEn;
+      answerKo.textContent = quiz.answerKo;
+
+      if (state.revealed) {
+        silhouetteContainer.classList.add('hidden');
+        answerContainer.classList.remove('hidden');
+        answerContainer.classList.add('flex');
+        tapHintText.textContent = '정답을 맞췄나요? 다음 문제로 넘어가 보세요!';
+        revealBtnText.textContent = '숨기기';
+      } else {
+        silhouetteContainer.classList.remove('hidden');
+        answerContainer.classList.add('hidden');
+        answerContainer.classList.remove('flex');
+        tapHintText.textContent = '실루엣을 누르면 정답이 나와요!';
+        revealBtnText.textContent = '정답';
+      }
+
+      cluesContainer.innerHTML = '';
+      quiz.clues.forEach((line, i) => {
+        const p = document.createElement('p');
+        p.className = 'clue-line px-2 py-0.5 cursor-pointer hover:bg-amber-50 rounded-lg';
+        p.dataset.lineIndex = String(i);
+        p.textContent = line;
+        p.addEventListener('click', () => {
+          speakSingleLine(line);
+          document.querySelectorAll('.clue-line').forEach(el => el.classList.remove('clue-active'));
+          p.classList.add('clue-active');
+          setTimeout(() => p.classList.remove('clue-active'), 1600);
+        });
+        cluesContainer.appendChild(p);
+      });
+    }
+
+    function selectCategory(catId) {
+      stopSpeech();
+      state.mode = 'category';
+      state.selectedCategory = catId;
+      state.categoryIndex = 0;
+      const list = getCategoryQuizzes(catId);
+      state.currentQuiz = list[0];
+      state.revealed = false;
+      renderCategories();
+      renderQuizCard();
+    }
+
+    function pickRandomQuiz() {
+      stopSpeech();
+      state.mode = 'random';
+      const candidates = QUIZZES.filter(q => q.id !== state.currentQuiz.id);
+      const next = candidates[Math.floor(Math.random() * candidates.length)];
+      state.currentQuiz = next;
+      state.revealed = false;
+      renderCategories();
+      renderQuizCard();
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      if (state.mode === 'random') {
+        pickRandomQuiz();
+        return;
+      }
+      const list = getCategoryQuizzes(state.selectedCategory);
+      state.categoryIndex = (state.categoryIndex + 1) % list.length;
+      state.currentQuiz = list[state.categoryIndex];
+      state.revealed = false;
+      renderQuizCard();
+    }
+
+    function getRevealPhrase(quiz) {
+      if (quiz.id === 'grape') return 'They are Grapes!';
+      if (['sun', 'moon'].includes(quiz.id)) return `I am the ${quiz.answerEn}!`;
+      if (['rain'].includes(quiz.id)) return `I am ${quiz.answerEn}!`;
+      const useAn = /^[aeiou]/i.test(quiz.answerEn);
+      const article = useAn ? 'an' : 'a';
+      if (quiz.category === 'food') {
+        return `It is ${article} ${quiz.answerEn}!`;
+      }
+      return `I am ${article} ${quiz.answerEn}!`;
+    }
+
+    function toggleReveal() {
+      state.revealed = !state.revealed;
+      renderQuizCard();
+      if (state.revealed) {
+        speakSingleLine(getRevealPhrase(state.currentQuiz));
+      }
+    }
+
+    // Event Listeners
+    randomBtn.addEventListener('click', pickRandomQuiz);
+    silhouetteTapArea.addEventListener('click', toggleReveal);
+    revealBtn.addEventListener('click', toggleReveal);
+    nextBtn.addEventListener('click', nextQuestion);
+
+    speakBtn.addEventListener('click', () => {
+      if (state.isSpeaking) {
+        stopSpeech();
+        return;
+      }
+      const lines = [...state.currentQuiz.clues, 'What am I?'];
+      speakTextSequence(lines, (lineIdx) => {
+        document.querySelectorAll('.clue-line').forEach(el => el.classList.remove('clue-active'));
+        if (lineIdx < state.currentQuiz.clues.length) {
+          const target = cluesContainer.querySelector(`[data-line-index="${lineIdx}"]`);
+          if (target) target.classList.add('clue-active');
+        } else {
+          closingLine.classList.add('clue-active');
+        }
+      });
+    });
+
+    speedSlowBtn.addEventListener('click', () => {
+      state.speechRate = 0.85;
+      speedSlowBtn.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300';
+      speedNormalBtn.className = 'px-2 py-0.5 rounded-md bg-white text-stone-600 border border-stone-200';
+    });
+
+    speedNormalBtn.addEventListener('click', () => {
+      state.speechRate = 1.0;
+      speedNormalBtn.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300';
+      speedSlowBtn.className = 'px-2 py-0.5 rounded-md bg-white text-stone-600 border border-stone-200';
+    });
+
+    // Initialize
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+    }
+    renderCategories();
+    renderQuizCard();
+  </script>
+</body>
+</html>
