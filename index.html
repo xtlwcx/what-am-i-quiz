@@ -199,7 +199,8 @@
       revealed: false,
       isSpeaking: false,
       speechRate: 0.85,
-      speakSessionId: 0
+      speakSessionId: 0,
+      utterances: []
     };
 
     // DOM Elements
@@ -235,11 +236,25 @@
       return QUIZZES.filter(q => q.category === catId);
     }
 
+    function getPreferredEnglishVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => v.lang === 'en-US' && (v.name.includes('Samantha') || v.name.includes('Google') || v.name.includes('Natural'))) ||
+        voices.find(v => v.lang === 'en-US' && v.localService) ||
+        voices.find(v => v.lang.startsWith('en')) ||
+        null
+      );
+    }
+
     function stopSpeech() {
       state.speakSessionId += 1;
       state.isSpeaking = false;
+      state.utterances = [];
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
       }
       speakBtn.classList.remove('speaking-pulse', 'bg-rose-500', 'hover:bg-rose-600');
       speakBtn.classList.add('bg-amber-500', 'hover:bg-amber-600');
@@ -262,51 +277,63 @@
       speakBtnText.textContent = '멈추기';
       speechStatus.textContent = '영어로 읽는 중...';
 
-      let idx = 0;
+      const enVoice = getPreferredEnglishVoice();
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      if (onLineStart && lines.length > 0) onLineStart(0);
 
-      function speakNext() {
-        if (sessionId !== state.speakSessionId) return;
-        if (idx >= lines.length) {
-          stopSpeech();
-          if (onDone) onDone();
-          return;
-        }
-
-        if (onLineStart) onLineStart(idx);
-        const utter = new SpeechSynthesisUtterance(lines[idx]);
+      // Queue all utterances synchronously inside the user-gesture handler for iOS/mobile compatibility
+      lines.forEach((line, i) => {
+        const utter = new SpeechSynthesisUtterance(line);
         utter.lang = 'en-US';
         utter.rate = state.speechRate;
         utter.pitch = 1.05;
-
-        const voices = window.speechSynthesis.getVoices();
-        const enVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Samantha') || v.name.includes('Google') || v.name.includes('Natural')))
-          || voices.find(v => v.lang.startsWith('en'));
         if (enVoice) utter.voice = enVoice;
+
+        utter.onstart = () => {
+          if (sessionId !== state.speakSessionId) return;
+          if (onLineStart) onLineStart(i);
+        };
 
         utter.onend = () => {
           if (sessionId !== state.speakSessionId) return;
-          idx += 1;
-          setTimeout(speakNext, 260);
+          if (i === lines.length - 1) {
+            stopSpeech();
+            if (onDone) onDone();
+          }
         };
 
         utter.onerror = () => {
           if (sessionId !== state.speakSessionId) return;
           stopSpeech();
+          speechStatus.textContent = '무음 해제 / Safari·Chrome 사용';
         };
 
+        state.utterances.push(utter);
         window.speechSynthesis.speak(utter);
-      }
-
-      speakNext();
+      });
     }
 
     function speakSingleLine(text) {
       if (!('speechSynthesis' in window)) return;
       stopSpeech();
+      const sessionId = state.speakSessionId;
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-US';
       utter.rate = state.speechRate;
       utter.pitch = 1.08;
+      const enVoice = getPreferredEnglishVoice();
+      if (enVoice) utter.voice = enVoice;
+      utter.onend = () => {
+        if (sessionId === state.speakSessionId) {
+          state.utterances = [];
+        }
+      };
+      state.utterances = [utter];
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.speak(utter);
     }
 
